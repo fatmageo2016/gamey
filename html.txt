@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>لعبة النواسخ الاحترافية</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<script>
+let level = 1;
+let currentExample = 0;
+let pieces = [];
+let slots = [];
+let score = 0;
+let feedbackMsg = "المستوى 1: إنَّ وأخواتها (تحدي البازل)";
+let showSuccessAnimation = false;
+let successTimer = 0;
+
+// قائمة الأمثلة السبعة المنقحة (سليمة لغوياً ودلالياً)
+const examples = [
+    { s: "الوردة", p: "جميلة", fem: true },
+    { s: "المطر", p: "غزير", fem: false },
+    { s: "الجو", p: "بارد", fem: false },
+    { s: "الشارع", p: "مزدحم", fem: false },
+    { s: "السماء", p: "غائمة", fem: true },
+    { s: "البحر", p: "هادئ", fem: false },
+    { s: "الولد", p: "نشيط", fem: false }
+];
+
+function setup() {
+    createCanvas(1000, 650);
+    initLevel();
+}
+
+function initLevel() {
+    pieces = [];
+    slots = [];
+    let ex = examples[currentExample];
+    // المستويات 1 و 3 و 5 فيها تداخل بازل
+    let isInterlocking = (level === 1 || level === 3 || level === 5);
+    
+    // إنشاء أماكن وضع القطع في منتصف الشاشة (الخيال)
+    let startX = width / 2 - 240;
+    for (let i = 0; i < 3; i++) {
+        slots.push({ x: startX + (i * 165), y: height / 2 - 60, w: 160, h: 100 });
+    }
+
+    // توزيع الكلمات وتجهيزها حسب نوع المستوى (إن أو كان)
+    let yPos = 500;
+    let shuffleX = [150, 450, 750];
+    shuffleX = shuffle(shuffleX); // بعثرة الكلمات
+
+    if (level <= 2) { // مستويات إنَّ
+        pieces.push(new Piece("إنَّ", shuffleX[0], yPos, "NASIKH", isInterlocking, color('#FFECB3')));
+        pieces.push(new Piece(ex.s + "َ", shuffleX[1], yPos, "SUBJ_MANSUB", isInterlocking, color('#E1F5FE')));
+        pieces.push(new Piece(ex.p + "ٌ", shuffleX[2], yPos, "PRED_MARFU", isInterlocking, color('#F1F8E9')));
+        feedbackMsg = `المستوى ${level}: إنَّ وأخواتها (نصب ثم رفع)`;
+    } else { // مستويات كانَ
+        let nasikh = ex.fem ? "كانتِ" : "كانَ";
+        let pred = ex.fem ? ex.p + "ةً" : ex.p + "اً";
+        pieces.push(new Piece(nasikh, shuffleX[0], yPos, "NASIKH", isInterlocking, color('#FFCCBC')));
+        pieces.push(new Piece(ex.s + "ُ", shuffleX[1], yPos, "SUBJ_MARFU", isInterlocking, color('#E1F5FE')));
+        pieces.push(new Piece(pred, shuffleX[2], yPos, "PRED_MANSUB", isInterlocking, color('#F3E5F5')));
+        feedbackMsg = `المستوى ${level}: كانَ وأخواتها (رفع ثم نصب)`;
+    }
+}
+
+function draw() {
+    background(255); // خلفية بيضاء نقية
+
+    // رسم اللوحة العلوية (Header)
+    noStroke();
+    fill(255);
+    drawingContext.shadowBlur = 15;
+    drawingContext.shadowColor = 'rgba(0,0,0,0.05)';
+    rect(0, 0, width, 80);
+    drawingContext.shadowBlur = 0;
+
+    // النصوص التعليمية
+    fill(44, 62, 80);
+    textAlign(CENTER, CENTER);
+    textSize(24);
+    text(feedbackMsg, width / 2, 40);
+    
+    textAlign(RIGHT);
+    textSize(18);
+    text(`النقاط: ${score}`, width - 50, 40);
+    textAlign(LEFT);
+    text(`الجملة: ${currentExample + 1} / ${examples.length}`, 50, 40);
+
+    // رسم أماكن الهبوط (Ghost Slots)
+    stroke(230);
+    strokeWeight(2);
+    noFill();
+    for (let s of slots) {
+        rect(s.x, s.y, s.w, s.h, 15);
+    }
+
+    // تحديث ورسم القطع
+    for (let p of pieces) {
+        p.update();
+        p.display();
+    }
+
+    // أنيميشن النجاح (Confetti محاكاة)
+    if (showSuccessAnimation) {
+        drawSuccess();
+    }
+}
+
+class Piece {
+    constructor(txt, x, y, type, interlock, clr) {
+        this.txt = txt;
+        this.x = x; this.y = y;
+        this.type = type;
+        this.interlock = interlock;
+        this.clr = clr;
+        this.w = 160; this.h = 100;
+        this.isDragging = false;
+        this.targetSlot = null;
+    }
+
+    display() {
+        push();
+        translate(this.x, this.y);
+        
+        // ظلال Easybrain الاحترافية
+        if (this.isDragging) {
+            drawingContext.shadowBlur = 25;
+            drawingContext.shadowColor = 'rgba(0,0,0,0.2)';
+            scale(1.08); // تكبير عند السحب
+        } else {
+            drawingContext.shadowBlur = 8;
+            drawingContext.shadowColor = 'rgba(0,0,0,0.1)';
+        }
+
+        fill(this.clr);
+        stroke(0, 30);
+        strokeWeight(1);
+
+        // رسم شكل البازل
+        beginShape();
+        let w = this.w, h = this.h;
+        vertex(0, 0);
+        if (this.interlock) {
+            bezierVertex(w * 0.3, -25, w * 0.7, -25, w, 0); // نتوء علوي
+            vertex(w, h);
+            bezierVertex(w + 25, h * 0.7, w + 25, h * 0.3, w, h); // نتوء جانبي
+        } else {
+            vertex(w, 0); vertex(w, h);
+        }
+        vertex(0, h);
+        endShape(CLOSE);
+
+        // كتابة الكلمة مع الضبط
+        fill(44, 62, 80);
+        noStroke();
+        textAlign(CENTER, CENTER);
+        textSize(30);
+        text(this.txt, w / 2, h / 2);
+        pop();
+    }
+
+    update() {
+        if (this.isDragging) {
+            this.x = mouseX - this.w / 2;
+            this.y = mouseY - this.h / 2;
+        }
+    }
+}
+
+function mousePressed() {
+    // التحقق من القطعة الممسوكة (من الأعلى للأسفل)
+    for (let i = pieces.length - 1; i >= 0; i--) {
+        let p = pieces[i];
+        if (mouseX > p.x && mouseX < p.x + p.w && mouseY > p.y && mouseY < p.y + p.h) {
+            p.isDragging = true;
+            // جلب القطعة للأمام عند سحبها
+            pieces.push(pieces.splice(i, 1)[0]);
+            break;
+        }
+    }
+}
+
+function mouseReleased() {
+    for (let p of pieces) {
+        if (p.isDragging) {
+            p.isDragging = false;
+            checkMagnet(p);
+        }
+    }
+}
+
+function checkMagnet(p) {
+    let snapped = false;
+    for (let s of slots) {
+        let d = dist(p.x, p.y, s.x, s.y);
+        if (d < 60) { // مسافة الجذب
+            p.x = s.x;
+            p.y = s.y;
+            playPopSound();
+            snapped = true;
+            break;
+        }
+    }
+    if (snapped) validateOrder();
+}
+
+function validateOrder() {
+    // جرد القطع التي استقرت في الأماكن الصحيحة
+    let locked = pieces.filter(p => p.y < 400).sort((a, b) => a.x - b.x);
+    
+    if (locked.length === 3) {
+        let isCorrect = false;
+        if (level <= 2) { // اختبار إنَّ
+            if (locked[0].type === "NASIKH" && locked[1].type === "SUBJ_MANSUB" && locked[2].type === "PRED_MARFU") isCorrect = true;
+        } else { // اختبار كانَ
+            if (locked[0].type === "NASIKH" && locked[1].type === "SUBJ_MARFU" && locked[2].type === "PRED_MANSUB") isCorrect = true;
+        }
+
+        if (isCorrect) {
+            score += 10;
+            showSuccessAnimation = true;
+            successTimer = frameCount;
+            setTimeout(nextQuestion, 1500);
+        } else {
+            feedbackMsg = "الترتيب أو الضبط غير صحيح.. حاولي مرة أخرى";
+        }
+    }
+}
+
+function nextQuestion() {
+    showSuccessAnimation = false;
+    currentExample++;
+    if (currentExample >= examples.length) {
+        currentExample = 0;
+        level++;
+    }
+    if (level <= 5) {
+        initLevel();
+    } else {
+        feedbackMsg = "تهانينا! لقد أتممتِ جميع المستويات بنجاح 🎉";
+        noLoop();
+    }
+}
+
+function drawSuccess() {
+    fill(46, 204, 113, 150);
+    rect(0, 0, width, height);
+    fill(255);
+    textSize(50);
+    textAlign(CENTER, CENTER);
+    text("إجابة صحيحة! ممتاز", width/2, height/2);
+}
+
+function playPopSound() {
+    let osc = new p5.Oscillator('sine');
+    osc.start(); osc.freq(800); osc.amp(0.1, 0.05); osc.stop(0.1);
+}
+
+function shuffle(array) {
+    return array.sort(() => Math.random() - 0.5);
+}
+</script>
+
+</body>
+</html>

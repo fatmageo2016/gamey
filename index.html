@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مغامرة النواسخ | تعلم العربية بمتعة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="game-container">
+    <!-- الهيدر -->
+    <header>
+        <div class="header-content">
+            <div class="player-badge" id="player-badge">
+                <span id="header-avatar">🎯</span>
+                <span id="header-name">اللاعب</span>
+            </div>
+            <h1>مغامرة النواسخ</h1>
+            <div class="header-right">
+                <div class="stat-chip">🪙 <span id="coins-display">0</span></div>
+                <div class="stat-chip">🏅 <span id="score">0</span></div>
+                <div class="stat-chip">❌ <span id="errors">0</span></div>
+                <div class="stat-chip timer-chip">⏱ <span id="timer">00:00</span></div>
+                <div class="stat-chip">📚 <span id="level">1</span></div>
+                <!-- زر الخروج من اللعبة -->
+                <button class="exit-btn" id="in-game-exit-btn" title="خروج">🚪</button>
+            </div>
+        </div>
+        <div class="progress-bar-wrap">
+            <div id="progress-bar"></div>
+            <span id="progress-text">1 / 7</span>
+        </div>
+    </header>
+
+    <!-- المحتوى -->
+    <main>
+        <div id="hint-box"><p id="instruction">مرحباً!</p></div>
+        <div id="slots-container" class="drop-zone"></div>
+        <div id="pieces-container" class="drag-zone"></div>
+    </main>
+
+    <!-- التغذية الراجعة -->
+    <div id="feedback" class="hidden">
+        <div class="feedback-content">
+            <div>
+                <div id="feedback-title">ممتاز!</div>
+                <div id="feedback-message">الجملة صحيحة.</div>
+            </div>
+            <button id="next-btn" class="btn-primary">التالي ←</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     شاشة التسجيل
+     ═══════════════════════════════════════════ -->
+<div id="register-screen" class="overlay">
+    <div class="overlay-content register-content">
+        <div class="hero-icon">📚</div>
+        <h2>مغامرة النواسخ</h2>
+        <p>تعلّم قواعد اللغة العربية خطوة بخطوة</p>
+        <div class="form-group">
+            <label for="player-name-input">✏️ أدخل اسمك:</label>
+            <input type="text" id="player-name-input" placeholder="مثال: أحمد" maxlength="20" autocomplete="off">
+        </div>
+        <div class="avatar-section">
+            <p class="avatar-label">🎨 اختر أفاتارك:</p>
+            <div class="avatar-grid" id="avatar-grid"></div>
+        </div>
+        <div id="returning-player" class="returning-box hidden"></div>
+        <div class="register-btns">
+            <button id="start-btn" class="btn-primary">ابدأ اللعب 🚀</button>
+            <button id="show-leaderboard-btn" class="btn-secondary">🏆 قائمة الإنجاز</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     شاشة إكمال المستوى ✨
+     ═══════════════════════════════════════════ -->
+<div id="level-complete-screen" class="overlay hidden">
+    <div class="overlay-content level-complete-content">
+        <div id="lc-emoji" class="lc-emoji">🏆</div>
+        <h2 id="lc-title">أكملت المستوى!</h2>
+        <p  id="lc-subtitle">رائع جداً!</p>
+
+        <!-- رسالة التشجيع -->
+        <div id="lc-motivation" class="motivation-box"></div>
+
+        <!-- إحصاءات المستوى -->
+        <div class="lc-stats">
+            <div class="lc-stat">
+                <span class="lc-stat-icon">📚</span>
+                <span class="lc-stat-label">المستوى المُكتمَل</span>
+                <span class="lc-stat-val" id="lc-level">1</span>
+            </div>
+            <div class="lc-stat">
+                <span class="lc-stat-icon">🏅</span>
+                <span class="lc-stat-label">النقاط حتى الآن</span>
+                <span class="lc-stat-val" id="lc-score">0</span>
+            </div>
+            <div class="lc-stat">
+                <span class="lc-stat-icon">❌</span>
+                <span class="lc-stat-label">الأخطاء</span>
+                <span class="lc-stat-val" id="lc-errors">0</span>
+            </div>
+            <div class="lc-stat">
+                <span class="lc-stat-icon">⏱</span>
+                <span class="lc-stat-label">الوقت المنقضي</span>
+                <span class="lc-stat-val" id="lc-time">00:00</span>
+            </div>
+        </div>
+
+        <!-- المستوى التالي (معاينة) -->
+        <div id="next-level-preview" class="next-level-preview hidden">
+            <span id="nlp-icon">🔵</span>
+            <span id="nlp-text">المستوى القادم: ...</span>
+        </div>
+
+        <div class="lc-btns">
+            <button id="continue-btn" class="btn-primary">إكمال اللعبة ←</button>
+            <button id="lc-exit-btn"  class="btn-exit">🚪 خروج</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     تحذير الخروج
+     ═══════════════════════════════════════════ -->
+<div id="exit-warning-screen" class="overlay hidden">
+    <div class="overlay-content warning-content">
+        <div class="hero-icon">⚠️</div>
+        <h2>تحذير: ستفقد تقدمك!</h2>
+        <p id="exit-warning-msg">إذا خرجت الآن ستفقد تقدمك في المستوى الحالي ولن تُحفظ نقاطك.</p>
+        <div class="warning-btns">
+            <button id="confirm-exit-btn"  class="btn-danger">نعم، أخرج 🚪</button>
+            <button id="cancel-exit-btn"   class="btn-primary">لا، أكمل اللعبة 🎮</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     قائمة الإنجاز
+     ═══════════════════════════════════════════ -->
+<div id="leaderboard-screen" class="overlay hidden">
+    <div class="overlay-content leaderboard-content">
+        <h2>🏆 قائمة الأوائل</h2>
+        <p class="lb-subtitle">ترتيب: أقل أخطاء → أسرع وقت → أعلى نقاط</p>
+        <div id="leaderboard-list"></div>
+        <div class="overlay-footer-btns">
+            <button id="close-leaderboard-btn" class="btn-secondary">← رجوع</button>
+            <button id="lb-exit-btn" class="btn-exit">🚪 خروج</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     شاشة النهاية
+     ═══════════════════════════════════════════ -->
+<div id="end-screen" class="overlay hidden">
+    <div class="overlay-content end-content">
+        <div id="end-avatar" class="end-avatar">🎯</div>
+        <h2 id="end-name">أحسنت!</h2>
+        <div id="star-rating" class="star-rating"></div>
+        <div class="end-stats">
+            <div class="end-stat-item">
+                <span class="est-icon">🏅</span>
+                <span class="est-label">النقاط</span>
+                <span class="est-val" id="final-score">0</span>
+            </div>
+            <div class="end-stat-item">
+                <span class="est-icon">🪙</span>
+                <span class="est-label">العملات</span>
+                <span class="est-val" id="final-coins">0</span>
+            </div>
+            <div class="end-stat-item">
+                <span class="est-icon">❌</span>
+                <span class="est-label">الأخطاء</span>
+                <span class="est-val" id="final-errors">0</span>
+            </div>
+            <div class="end-stat-item">
+                <span class="est-icon">⏱</span>
+                <span class="est-label">الوقت</span>
+                <span class="est-val" id="final-time">00:00</span>
+            </div>
+            <div class="end-stat-item rank-item">
+                <span class="est-icon">🥇</span>
+                <span class="est-label">ترتيبك</span>
+                <span class="est-val" id="final-rank">#1</span>
+            </div>
+            <div class="end-stat-item coins-total-item">
+                <span class="est-icon">💰</span>
+                <span class="est-label">مجموع عملاتك</span>
+                <span class="est-val" id="total-coins">0</span>
+            </div>
+        </div>
+        <div id="new-badges-section" class="hidden">
+            <p class="badges-section-title">🎉 شارات جديدة اكتسبتها!</p>
+            <div id="new-badges-list" class="badges-grid"></div>
+        </div>
+        <div id="all-badges-section">
+            <p class="badges-section-title">🗂 مجموعتك من الشارات</p>
+            <div id="all-badges-list" class="badges-grid"></div>
+        </div>
+        <div class="end-btns">
+            <button id="restart-btn"       class="btn-primary">🔄 العب مجدداً</button>
+            <button id="end-leaderboard-btn" class="btn-secondary">🏆 قائمة الإنجاز</button>
+            <button id="end-exit-btn"      class="btn-exit">🚪 خروج</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
